@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Stoic Journey</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --fg: #ffffff;
+            --font-serif: "Times New Roman", Times, serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-serif);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 5s ease;
+        }
+
+        /* --- VISUAL LAYERS --- */
+        #canvas-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 3s ease;
+        }
+
+        #universe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            perspective: 800px;
+            overflow: hidden;
+            z-index: 2;
+            transform-style: preserve-3d;
+            transition: opacity 3s ease;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+        }
+
+        /* The Focus Point */
+        #center-dot {
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            z-index: 10;
+            box-shadow: 0 0 15px white;
+            transition: transform 3s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 3s ease, background 3s ease;
+        }
+
+        /* Chapter Title Overlay */
+        #chapter-title {
+            position: absolute;
+            z-index: 25;
+            text-align: center;
+            width: 100%;
+            top: 20%;
+            font-family: var(--font-sans);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            transition: opacity 2s ease;
+            pointer-events: none;
+        }
+
+        /* Narrative Text */
+        #narrative {
+            position: absolute;
+            z-index: 20;
+            text-align: center;
+            width: 100%;
+            padding: 20px;
+            font-size: 1.6rem;
+            line-height: 1.6;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            letter-spacing: 1px;
+            max-width: 800px;
+        }
+
+        /* Controls */
+        #start-btn {
+            position: absolute;
+            z-index: 30;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 15px 40px;
+            font-family: var(--font-serif);
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.5s;
+            backdrop-filter: blur(5px);
+            border-radius: 2px;
+        }
+
+        #start-btn:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .credit {
+            position: fixed;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: sans-serif;
+            z-index: 30;
+            pointer-events: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Inner Citadel Shield */
+        #shield {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            z-index: 5;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 3s ease;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="canvas-layer"></canvas>
+    <div id="universe"></div>
+    <div id="shield"></div>
+    <div id="center-dot"></div>
+
+    <div id="chapter-title"></div>
+    <div id="narrative"></div>
+
+    <button id="start-btn" onclick="app.start()">Begin Journey</button>
+
+    <div class="credit">Concept by Professor Babu George</div>
+
+    <script>
+        // --- CHAPTERS & SCRIPT ---
+        const CHAPTERS = [
+            {
+                title: "I. The View From Above",
+                mood: "cosmic",
+                bg: "#050505",
+                lines: [
+                    { text: "I am here.", duration: 4000, scale: 1 },
+                    { text: "I am small.", duration: 4500, scale: 0.6 },
+                    { text: "My worries are dust in the infinite.", duration: 5000, scale: 0.1 },
+                    { text: "I see the earth as a single point.", duration: 5000, scale: 0.05 },
+                    { text: "Wars, anxieties, and borders vanish.", duration: 5000, scale: 0.02 },
+                    { text: "We are all part of the same whole.", duration: 5000, scale: 0.02 }
+                ]
+            },
+            {
+                title: "II. The Inner Citadel",
+                mood: "citadel",
+                bg: "#1a0b0b", // Deep warm/red tone
+                lines: [
+                    { text: "But within this point, I have a fortress.", duration: 4000, scale: 1 },
+                    { text: "The world can touch my body, but not my mind.", duration: 5000, scale: 1 },
+                    { text: "I cannot control events.", duration: 4000, scale: 1 },
+                    { text: "I can only control my judgment.", duration: 5000, scale: 1 },
+                    { text: "No one can harm me without my consent.", duration: 5000, scale: 1 },
+                    { text: "My mind is my own.", duration: 4000, scale: 1 }
+                ]
+            },
+            {
+                title: "III. Memento Mori",
+                mood: "void",
+                bg: "#000000",
+                lines: [
+                    { text: "This fortress will not last forever.", duration: 4000, scale: 1 },
+                    { text: "I will die.", duration: 3000, scale: 0.8 },
+                    { text: "You will die.", duration: 3000, scale: 0.6 },
+                    { text: "Everything I love will perish.", duration: 4000, scale: 0.4 },
+                    { text: "This is not sad. It is true.", duration: 4000, scale: 0.2 },
+                    { text: "It makes this moment precious.", duration: 5000, scale: 0 },
+                    { text: "Do not waste time.", duration: 4000, scale: 0 }
+                ]
+            },
+            {
+                title: "IV. Amor Fati",
+                mood: "amor",
+                bg: "#0a1a1a", // Deep teal/light
+                lines: [
+                    { text: "So I return.", duration: 4000, scale: 0.1 },
+                    { text: "I accept what the universe brings.", duration: 5000, scale: 0.5 },
+                    { text: "I do not just bear it.", duration: 4000, scale: 0.8 },
+                    { text: "I love it.", duration: 4000, scale: 1 },
+                    { text: "Amor Fati.", duration: 5000, scale: 1.2 },
+                    { text: "I am ready.", duration: 5000, scale: 1 }
+                ]
+            }
+        ];
+
+        // --- AUDIO ENGINE ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.oscs = [];
+                this.gains = [];
+                this.masterGain = null;
+            }
+
+            init() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.connect(this.ctx.destination);
+
+                // Base drone always running
+                this.playTone(55, 'sine', 0.1);
+                this.playTone(110, 'sine', 0.05);
+            }
+
+            playTone(freq, type, vol) {
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                osc.connect(g);
+                g.connect(this.masterGain);
+                g.gain.value = 0;
+                osc.start();
+                g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 4);
+                this.oscs.push(osc);
+                this.gains.push(g);
+                return { osc, g };
+            }
+
+            setMood(mood) {
+                // Simplistic mood modulation by changing master volume/freqs
+                // In a real app we'd crossfade tracks. Here we modify frequencies relative to base.
+                const t = this.ctx.currentTime;
+
+                if (mood === 'cosmic') {
+                    this.oscs[0].frequency.linearRampToValueAtTime(55, t + 2); // A
+                    this.oscs[1].frequency.linearRampToValueAtTime(110, t + 2);
+                } else if (mood === 'citadel') {
+                    this.oscs[0].frequency.linearRampToValueAtTime(65.41, t + 2); // C (Warmth)
+                    this.oscs[1].frequency.linearRampToValueAtTime(130.81, t + 2);
+                } else if (mood === 'void') {
+                    this.oscs[0].frequency.linearRampToValueAtTime(36.71, t + 2); // Low D (Deep)
+                    this.oscs[1].frequency.linearRampToValueAtTime(73.42, t + 2);
+                } else if (mood === 'amor') {
+                    this.oscs[0].frequency.linearRampToValueAtTime(73.42, t + 2); // D (Bright)
+                    this.oscs[1].frequency.linearRampToValueAtTime(146.83, t + 2);
+                }
+            }
+
+            stop() {
+                if (this.masterGain) this.masterGain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 2);
+            }
+        }
+
+        // --- VISUAL ENGINE ---
+        class VisualEngine {
+            constructor() {
+                this.canvas = document.getElementById('canvas-layer');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.clouds = [];
+                this.hue = 200; // base hue
+
+                window.addEventListener('resize', () => this.resize());
+                this.resize();
+            }
+
+            resize() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                this.initClouds();
+            }
+
+            initClouds() {
+                this.clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    this.clouds.push({
+                        x: Math.random() * this.width,
+                        y: Math.random() * this.height,
+                        r: 200 + Math.random() * 300,
+                        vx: (Math.random() - 0.5) * 0.3,
+                        vy: (Math.random() - 0.5) * 0.3,
+                        alpha: Math.random()
+                    });
+                }
+            }
+
+            setMood(mood) {
+                if (mood === 'cosmic') this.hue = 220; // Blue
+                if (mood === 'citadel') this.hue = 20; // Warm/Red/Orange
+                if (mood === 'void') this.hue = 260; // Deep Purple/Dark
+                if (mood === 'amor') this.hue = 160; // Teal/Green/Bright
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                // Draw clouds
+                this.clouds.forEach((c, i) => {
+                    c.x += c.vx;
+                    c.y += c.vy;
+                    if (c.x < -c.r) c.x = this.width + c.r;
+                    if (c.x > this.width + c.r) c.x = -c.r;
+                    if (c.y < -c.r) c.y = this.height + c.r;
+                    if (c.y > this.height + c.r) c.y = -c.r;
+
+                    const g = this.ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+                    g.addColorStop(0, `hsla(${this.hue}, 60%, 20%, 0.15)`);
+                    g.addColorStop(1, 'transparent');
+
+                    this.ctx.fillStyle = g;
+                    this.ctx.beginPath();
+                    this.ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                    this.ctx.fill();
+                });
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // --- MAIN APP ---
+        class App {
+            constructor() {
+                this.audio = new SoundEngine();
+                this.visuals = new VisualEngine();
+                this.isRunning = false;
+            }
+
+            start() {
+                if (this.isRunning) return;
+                this.isRunning = true;
+
+                document.getElementById('start-btn').style.opacity = 0;
+                document.getElementById('start-btn').style.pointerEvents = 'none';
+
+                this.audio.init();
+                this.visuals.animate();
+                this.initStars();
+
+                document.getElementById('canvas-layer').style.opacity = 1;
+                document.getElementById('universe').style.opacity = 1;
+
+                this.runChapter(0);
+            }
+
+            initStars() {
+                const u = document.getElementById('universe');
+                u.innerHTML = '';
+                for (let i = 0; i < 400; i++) {
+                    const s = document.createElement('div');
+                    s.className = 'star';
+                    const x = (Math.random() - 0.5) * 2000;
+                    const y = (Math.random() - 0.5) * 2000;
+                    const z = (Math.random() - 0.5) * 1000;
+                    s.style.transform = `translate3d(${x}px, ${y}px, ${z}px)`;
+                    s.style.width = Math.random() * 2 + 'px';
+                    s.style.height = s.style.width;
+                    u.appendChild(s);
+                }
+            }
+
+            runChapter(idx) {
+                if (idx >= CHAPTERS.length) {
+                    this.end();
+                    return;
+                }
+
+                const ch = CHAPTERS[idx];
+
+                // 1. Set Mood
+                this.audio.setMood(ch.mood);
+                this.visuals.setMood(ch.mood);
+                document.body.style.backgroundColor = ch.bg;
+
+                // 2. Show Title
+                const titleEl = document.getElementById('chapter-title');
+                titleEl.innerText = ch.title;
+                titleEl.style.opacity = 0.7;
+                setTimeout(() => titleEl.style.opacity = 0, 4000);
+
+                // 3. Handle Special Visuals
+                const shield = document.getElementById('shield');
+                const dot = document.getElementById('center-dot');
+                const universe = document.getElementById('universe');
+
+                if (ch.mood === 'citadel') {
+                    shield.style.opacity = 1;
+                    shield.style.transform = 'scale(1)';
+                    dot.style.boxShadow = '0 0 20px #ffaa00';
+                    dot.style.background = '#ffaa00';
+                } else if (ch.mood === 'void') {
+                    shield.style.opacity = 0;
+                    universe.style.opacity = 0.2; // fade stars
+                    dot.style.background = 'white';
+                    dot.style.boxShadow = '0 0 5px white';
+                } else if (ch.mood === 'amor') {
+                    universe.style.opacity = 1;
+                    dot.style.boxShadow = '0 0 30px #00ffaa';
+                    dot.style.background = '#00ffaa';
+                } else { // cosmic
+                    shield.style.opacity = 0;
+                    universe.style.opacity = 1;
+                    dot.style.background = 'white';
+                }
+
+                // 4. Run Lines
+                this.runLine(idx, 0, ch.lines);
+            }
+
+            runLine(chIdx, lineIdx, lines) {
+                if (lineIdx >= lines.length) {
+                    // Start next chapter
+                    setTimeout(() => this.runChapter(chIdx + 1), 2000);
+                    return;
+                }
+
+                const line = lines[lineIdx];
+                const txt = document.getElementById('narrative');
+                const dot = document.getElementById('center-dot');
+
+                txt.innerText = line.text;
+                txt.style.opacity = 1;
+
+                // Animate dot only if scale changes
+                dot.style.transform = `scale(${line.scale})`;
+
+                setTimeout(() => {
+                    txt.style.opacity = 0;
+                    setTimeout(() => this.runLine(chIdx, lineIdx + 1, lines), 1000);
+                }, line.duration);
+            }
+
+            end() {
+                this.isRunning = false;
+                this.audio.stop();
+                const btn = document.getElementById('start-btn');
+                btn.innerText = "Journey Again";
+                btn.style.opacity = 1;
+                btn.style.pointerEvents = 'all';
+            }
+        }
+
+        const app = new App();
+    </script>
+</body>
+
+</html>
